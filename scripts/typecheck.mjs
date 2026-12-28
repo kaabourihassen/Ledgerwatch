@@ -4,7 +4,7 @@
 // Remove it, and point the root script at the bare command, once apps/* or
 // packages/* exist. It also typechecks the root TypeScript config files.
 import { spawnSync } from 'node:child_process';
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, statSync } from 'node:fs';
 
 // Use the npm that is running this script (set by `npm run`), not whatever
 // `npm` is first on PATH; works on Windows too because node is spawned directly.
@@ -15,7 +15,11 @@ if (!npmCli) {
 }
 
 function run(args, options = {}) {
-  const result = spawnSync(process.execPath, args, { encoding: 'utf8', ...options });
+  const result = spawnSync(process.execPath, args, {
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
+    ...options,
+  });
   if (result.error) {
     console.error(`typecheck: failed to run ${args.join(' ')}: ${result.error.message}`);
     process.exit(1);
@@ -44,16 +48,27 @@ try {
   process.exit(1);
 }
 
+if (!Array.isArray(found)) {
+  console.error('typecheck: `npm query .workspace` did not return a JSON array.');
+  process.exit(1);
+}
+
 if (found.length === 0) {
   // Fail closed: npm sees no workspaces, but the filesystem may disagree
   // (e.g. a workspace added without reinstalling).
-  const onDisk = ['apps', 'packages'].flatMap((dir) =>
-    existsSync(dir)
-      ? readdirSync(dir)
-          .filter((d) => existsSync(`${dir}/${d}/package.json`))
-          .map((d) => `${dir}/${d}`)
-      : [],
-  );
+  let onDisk;
+  try {
+    onDisk = ['apps', 'packages'].flatMap((dir) =>
+      statSync(dir, { throwIfNoEntry: false })?.isDirectory()
+        ? readdirSync(dir)
+            .filter((d) => existsSync(`${dir}/${d}/package.json`))
+            .map((d) => `${dir}/${d}`)
+        : [],
+    );
+  } catch (error) {
+    console.error(`typecheck: could not scan apps/ and packages/: ${error.message}`);
+    process.exit(1);
+  }
   if (onDisk.length > 0) {
     console.error(
       `typecheck: npm reports no workspaces but found ${onDisk.join(', ')}; run \`npm install\`.`,
