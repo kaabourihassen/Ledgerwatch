@@ -1,23 +1,43 @@
-/* global console, process */
-// Runs `typecheck` in every workspace that defines it. Unlike a bare
-// `npm run typecheck --workspaces --if-present`, it exits 0 when no workspace
-// exists yet (npm fails with "No workspaces found!" in that case).
+// TEMPORARY wrapper (LW-56): runs `typecheck` in every workspace that defines
+// it. Unlike a bare `npm run typecheck --workspaces --if-present`, it exits 0
+// when no workspace exists yet (npm fails with "No workspaces found!").
+// Remove it, and point the root script at the bare command, once apps/* or
+// packages/* exist. It also typechecks the root TypeScript config files.
 import { spawnSync } from 'node:child_process';
 
-const npm = 'npm';
+// Use the npm that is running this script (set by `npm run`), not whatever
+// `npm` is first on PATH; works on Windows too because node is spawned directly.
+const npmCli = process.env.npm_execpath;
+if (!npmCli) {
+  console.error('typecheck: run this through `npm run typecheck` (npm_execpath is not set).');
+  process.exit(1);
+}
 
-const query = spawnSync(npm, ['query', '.workspace'], { encoding: 'utf8' });
+function run(args, options = {}) {
+  const result = spawnSync(process.execPath, args, { encoding: 'utf8', ...options });
+  if (result.error) {
+    console.error(`typecheck: failed to run ${args.join(' ')}: ${result.error.message}`);
+    process.exit(1);
+  }
+  return result;
+}
+
+// Root TS files (vitest.config.ts) via the root tsconfig.json.
+const tsc = run([npmCli, 'exec', '--', 'tsc', '-p', 'tsconfig.json'], { stdio: 'inherit' });
+if (tsc.status !== 0) process.exit(tsc.status ?? 1);
+
+const query = run([npmCli, 'query', '.workspace']);
 if (query.status !== 0) {
   process.stderr.write(query.stderr ?? '');
   process.exit(query.status ?? 1);
 }
 
 if (JSON.parse(query.stdout || '[]').length === 0) {
-  console.log('typecheck: no workspaces yet, nothing to check.');
+  console.log('typecheck: no workspaces yet, nothing more to check.');
   process.exit(0);
 }
 
-const run = spawnSync(npm, ['run', 'typecheck', '--workspaces', '--if-present'], {
+const workspaces = run([npmCli, 'run', 'typecheck', '--workspaces', '--if-present'], {
   stdio: 'inherit',
 });
-process.exit(run.status ?? 1);
+process.exit(workspaces.status ?? 1);
