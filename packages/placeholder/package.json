@@ -1,0 +1,6 @@
+{
+  "name": "@ledgerwatch/placeholder",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Temporary workspace so `npm run typecheck --workspaces` does not fail on empty globs. Delete when the first real workspace lands (T2/T3)."
+}
