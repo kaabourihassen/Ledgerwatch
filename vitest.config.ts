@@ -2,6 +2,7 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
+    // TEMPORARY: remove once T2/T3 add tests, so a broken include glob cannot pass with zero tests.
     passWithNoTests: true,
     projects: [
       // Placeholder project: vitest errors with "No projects were found" when the

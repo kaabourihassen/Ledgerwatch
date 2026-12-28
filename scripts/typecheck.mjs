@@ -4,6 +4,7 @@
 // Remove it, and point the root script at the bare command, once apps/* or
 // packages/* exist. It also typechecks the root TypeScript config files.
 import { spawnSync } from 'node:child_process';
+import { existsSync, readdirSync } from 'node:fs';
 
 // Use the npm that is running this script (set by `npm run`), not whatever
 // `npm` is first on PATH; works on Windows too because node is spawned directly.
@@ -23,7 +24,10 @@ function run(args, options = {}) {
 }
 
 // Root TS files (vitest.config.ts) via the root tsconfig.json.
-const tsc = run([npmCli, 'exec', '--', 'tsc', '-p', 'tsconfig.json'], { stdio: 'inherit' });
+// --no: never fetch a registry package named `tsc`; only the local TypeScript is used.
+const tsc = run([npmCli, 'exec', '--no', '--', 'tsc', '-p', 'tsconfig.json'], {
+  stdio: 'inherit',
+});
 if (tsc.status !== 0) process.exit(tsc.status ?? 1);
 
 const query = run([npmCli, 'query', '.workspace']);
@@ -33,6 +37,21 @@ if (query.status !== 0) {
 }
 
 if (JSON.parse(query.stdout || '[]').length === 0) {
+  // Fail closed: npm sees no workspaces, but the filesystem may disagree
+  // (e.g. a workspace added without reinstalling).
+  const onDisk = ['apps', 'packages'].flatMap((dir) =>
+    existsSync(dir)
+      ? readdirSync(dir)
+          .filter((d) => existsSync(`${dir}/${d}/package.json`))
+          .map((d) => `${dir}/${d}`)
+      : [],
+  );
+  if (onDisk.length > 0) {
+    console.error(
+      `typecheck: npm reports no workspaces but found ${onDisk.join(', ')}; run \`npm install\`.`,
+    );
+    process.exit(1);
+  }
   console.log('typecheck: no workspaces yet, nothing more to check.');
   process.exit(0);
 }
