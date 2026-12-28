@@ -36,7 +36,15 @@ if (query.status !== 0) {
   process.exit(query.status ?? 1);
 }
 
-if (JSON.parse(query.stdout || '[]').length === 0) {
+let found;
+try {
+  found = JSON.parse(query.stdout || '[]');
+} catch (error) {
+  console.error(`typecheck: could not parse \`npm query .workspace\` output: ${error.message}`);
+  process.exit(1);
+}
+
+if (found.length === 0) {
   // Fail closed: npm sees no workspaces, but the filesystem may disagree
   // (e.g. a workspace added without reinstalling).
   const onDisk = ['apps', 'packages'].flatMap((dir) =>

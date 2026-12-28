@@ -18,3 +18,5 @@ Any lockfile change that adds or changes a `hasInstallScript: true` entry needs 
   Then set the root script to `npm run typecheck --workspaces --if-present` (keeping the root `tsc -p .` check).
 - The `root` placeholder project in `vitest.config.ts`.
 - `passWithNoTests` in `vitest.config.ts`: remove once T2/T3 add tests.
+
+Follow-up (required in T2, T3 and T6): remove all three workarounds, and in T6 run the workspace delegation path of `scripts/typecheck.mjs` once, because it has not been exercised yet.
