@@ -4,6 +4,6 @@ import { App } from '../src/App.js';
 
 describe('App', () => {
   it('renders the LedgerWatch heading', () => {
-    expect(renderToString(<App />)).toContain('LedgerWatch');
+    expect(renderToString(<App />)).toMatch(/<h1[^>]*>LedgerWatch<\/h1>/);
   });
 });
