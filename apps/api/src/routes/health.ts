@@ -18,7 +18,10 @@ export function healthHandler(pingMongo: MongoPing, timeoutMs = PING_TIMEOUT_MS)
     try {
       await withTimeout(Promise.resolve().then(pingMongo), timeoutMs);
       res.status(200).json({ status: 'ok', deps: { mongo: 'ok' } });
-    } catch {
+    } catch (err) {
+      // Server-side only, and only the error name (never its message, which may hold a URI).
+      const reason = err instanceof Error && err.message === 'ping timeout' ? 'timeout' : (err as Error)?.name ?? 'unknown';
+      console.warn(`healthz: mongo ping failed (${reason})`);
       res.status(503).json({ status: 'degraded', deps: { mongo: 'down' } });
     }
   };

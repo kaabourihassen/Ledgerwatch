@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadConfig } from '../src/config.js';
-import { checkHeartbeat } from '../src/healthcheck.js';
+import { checkHeartbeat, run } from '../src/healthcheck.js';
 import { startHeartbeat } from '../src/heartbeat.js';
 
 let dir: string;
@@ -42,6 +42,17 @@ describe('healthcheck', () => {
   it('exits 1 when missing', () => {
     expect(checkHeartbeat(join(dir, 'none'))).toBe(1);
   });
+  it('exits 1 on an empty file', () => {
+    writeFileSync(file, '');
+    expect(checkHeartbeat(file)).toBe(1);
+  });
+  it('run() returns 0, 1, 1 for a fresh, stale and missing file', () => {
+    writeFileSync(file, String(Date.now()));
+    expect(run({ AGENT_HEARTBEAT_FILE: file })).toBe(0);
+    vi.advanceTimersByTime(31_000);
+    expect(run({ AGENT_HEARTBEAT_FILE: file })).toBe(1);
+    expect(run({ AGENT_HEARTBEAT_FILE: join(dir, 'none') })).toBe(1);
+  });
 });
 
 describe('startHeartbeat', () => {
@@ -56,6 +67,14 @@ describe('startHeartbeat', () => {
     up = false;
     vi.advanceTimersByTime(30_000);
     expect(checkHeartbeat(file)).toBe(1);
+    stop();
+  });
+  it('treats a throwing isMongoUp as down without crashing', () => {
+    const stop = startHeartbeat(file, () => {
+      throw new Error('boom');
+    });
+    expect(checkHeartbeat(file)).toBe(1);
+    expect(() => vi.advanceTimersByTime(10_000)).not.toThrow();
     stop();
   });
 });

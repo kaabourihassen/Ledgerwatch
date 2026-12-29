@@ -1,0 +1,8 @@
+import { buildApp } from './app.js';
+import { loadConfig } from './config.js';
+import { appName } from './index.js';
+
+const { MOCK_ADS_PORT } = loadConfig();
+buildApp().listen(MOCK_ADS_PORT, () => {
+  console.log(`${appName} listening on ${MOCK_ADS_PORT}`);
+});
