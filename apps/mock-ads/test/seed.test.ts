@@ -67,7 +67,7 @@ describe('generateSeed structure', () => {
     expect(b[0]!.metrics[27]!.date).toBe('2024-03-05');
     expect(b[0]!.metrics[0]!.date).toBe('2024-02-07');
     const strip = (cs: typeof a) =>
-      cs.map((c) => ({ ...c, metrics: c.metrics.map(({ date: _d, ...rest }) => rest) }));
+      cs.map((c) => ({ ...c, metrics: c.metrics.map((m) => ({ ...m, date: '' })) }));
     expect(strip(b)).toEqual(strip(a));
   });
 
