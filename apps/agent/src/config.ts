@@ -1,7 +1,13 @@
 import { z } from 'zod';
 
+const DEFAULT_HEARTBEAT_FILE = '/tmp/agent-heartbeat';
+
 const schema = z.object({
-  AGENT_HEARTBEAT_FILE: z.string().min(1).default('/tmp/agent-heartbeat'),
+  // An empty value (as in .env.example) falls back to the default.
+  AGENT_HEARTBEAT_FILE: z
+    .string()
+    .optional()
+    .transform((v) => (v && v.trim() !== '' ? v : DEFAULT_HEARTBEAT_FILE)),
 });
 
 export type AgentConfig = z.infer<typeof schema>;

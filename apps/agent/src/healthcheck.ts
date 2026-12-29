@@ -16,12 +16,14 @@ export function checkHeartbeat(file: string, now: number = Date.now()): 0 | 1 {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  let code: 0 | 1 = 1;
+function run(): 0 | 1 {
   try {
-    code = checkHeartbeat(loadConfig().AGENT_HEARTBEAT_FILE);
+    return checkHeartbeat(loadConfig().AGENT_HEARTBEAT_FILE);
   } catch {
-    code = 1;
+    return 1;
   }
-  process.exit(code);
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  process.exit(run());
 }

@@ -20,8 +20,12 @@ afterEach(() => {
 });
 
 describe('config', () => {
-  it('defaults the heartbeat file', () => {
+  it('defaults the heartbeat file when unset or empty', () => {
     expect(loadConfig({}).AGENT_HEARTBEAT_FILE).toBe('/tmp/agent-heartbeat');
+    expect(loadConfig({ AGENT_HEARTBEAT_FILE: '' }).AGENT_HEARTBEAT_FILE).toBe('/tmp/agent-heartbeat');
+  });
+  it('honours an explicit value', () => {
+    expect(loadConfig({ AGENT_HEARTBEAT_FILE: '/x/y' }).AGENT_HEARTBEAT_FILE).toBe('/x/y');
   });
 });
 
