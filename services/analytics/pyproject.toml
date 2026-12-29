@@ -1,8 +1,7 @@
 [project]
 name = "ledgerwatch-analytics"
-version = "0.1.0"
+version = "0.0.0"
 description = "LedgerWatch analytics service"
-readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "fastapi",
