@@ -15,7 +15,9 @@ RUN npm run build --workspace @ledgerwatch/web
 # Unprivileged nginx (runs as uid 101, listens on 8080). busybox wget is included for the healthcheck.
 FROM nginxinc/nginx-unprivileged:1.28.0-alpine AS runtime
 # The official entrypoint renders /etc/nginx/templates/*.template with envsubst at start-up.
-ENV API_UPSTREAM_HOST=api \
+# The filter limits substitution to API_UPSTREAM_* so nginx's own $variables are never touched.
+ENV NGINX_ENVSUBST_FILTER="^API_UPSTREAM_" \
+    API_UPSTREAM_HOST=api \
     API_UPSTREAM_PORT=3000
 COPY apps/web/nginx/default.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=build /repo/apps/web/dist /usr/share/nginx/html

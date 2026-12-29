@@ -17,7 +17,7 @@ server {
     return 200 "ok\n";
   }
 
-  # SSE: GET /api/runs/:id/stream. Must precede the generic /api/ location (regex wins over prefix).
+  # SSE: GET /api/runs/:id/stream. The regex location wins because /api/ below is not marked ^~.
   location ~ ^/api/runs/[^/]+/stream$ {
     rewrite ^/api/(.*)$ /$1 break;
     proxy_pass http://${API_UPSTREAM_HOST}:${API_UPSTREAM_PORT};
