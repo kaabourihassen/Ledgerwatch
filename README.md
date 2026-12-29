@@ -1,9 +1,28 @@
 # Ledgerwatch
 
+## Prerequisites
+
+- Node 24 with its bundled npm (see `.nvmrc`)
+- [uv](https://docs.astral.sh/uv/)
+- Python 3.12 (see `services/analytics/.python-version`)
+
+## Verifying the scaffold (S1.1)
+
+Run from a clean checkout; every command must exit 0:
+
+```sh
+npm ci
+npm run lint
+npm run typecheck
+npm test
+cd services/analytics && uv sync --frozen && uv run pytest
+```
+
+`npm test` includes `tooling/repo-hygiene.test.ts`, which checks that `.env` is git-ignored, that `.env.example` holds placeholders only, and that no tracked file matches common secret patterns. On failure it names the file and the pattern, never the value.
+
 ## Toolchain
 
-- Node 24 (see `.nvmrc`) and the npm bundled with it. No pnpm, yarn or corepack.
-- `npm ci`, then `npm run lint`, `npm run typecheck`, `npm test`.
+- Node 24 (see `.nvmrc`) and the npm bundled with it.
 - `typescript` is pinned to `~6.0` because `typescript-eslint` supports `<6.1`. Upgrade both together.
 - Node apps must set `"types": ["node"]` in their own tsconfig: TypeScript 6 defaults `types` to empty, so extending only `tsconfig.base.json` does not load `@types/node`.
 
