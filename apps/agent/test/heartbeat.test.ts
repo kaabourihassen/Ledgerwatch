@@ -50,6 +50,9 @@ describe('startHeartbeat', () => {
     const stop = startHeartbeat(file, () => up);
     vi.advanceTimersByTime(10_000);
     expect(checkHeartbeat(file)).toBe(0);
+    // Well past the 30 s window: only the repeating tick can keep it fresh.
+    vi.advanceTimersByTime(60_000);
+    expect(checkHeartbeat(file)).toBe(0);
     up = false;
     vi.advanceTimersByTime(30_000);
     expect(checkHeartbeat(file)).toBe(1);

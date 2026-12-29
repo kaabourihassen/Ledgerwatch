@@ -1,5 +1,5 @@
 // The only place that may call router verb methods directly (ADR-002, revised).
-import type { RequestHandler, Router } from 'express';
+import type { Application, RequestHandler } from 'express';
 
 export type HttpMethod = 'get' | 'post' | 'put' | 'patch' | 'delete';
 
@@ -8,8 +8,11 @@ export interface RouteEntry {
   path: string;
 }
 
-/** Anything with Express verb methods: an Application or a Router. */
-export type RouteHost = Pick<Router, HttpMethod>;
+/**
+ * Routes are registered on the Application only, so the recorded path is the full path
+ * and the table belongs to the app. Sub-routers are not supported by design.
+ */
+export type RouteHost = Application;
 
 export interface RouteDefinition {
   method: HttpMethod;
@@ -19,11 +22,11 @@ export interface RouteDefinition {
 
 const tables = new WeakMap<object, RouteEntry[]>();
 
-export function defineRoute(router: RouteHost, def: RouteDefinition): void {
-  router[def.method](def.path, ...def.handlers);
-  const table = tables.get(router) ?? [];
+export function defineRoute(app: RouteHost, def: RouteDefinition): void {
+  app[def.method](def.path, ...def.handlers);
+  const table = tables.get(app) ?? [];
   table.push({ method: def.method.toUpperCase() as RouteEntry['method'], path: def.path });
-  tables.set(router, table);
+  tables.set(app, table);
 }
 
 export function getRouteTable(app: RouteHost): readonly RouteEntry[] {
