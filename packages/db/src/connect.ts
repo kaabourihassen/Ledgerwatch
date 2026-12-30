@@ -12,6 +12,9 @@ export interface ConnectOptions {
 
 export const DEFAULT_SERVER_SELECTION_TIMEOUT_MS = 5000;
 
+const SENSITIVE_QUERY_OPTION =
+  /\b(tlsCertificateKeyFilePassword|proxyPassword|authMechanismProperties|password|pwd)=[^&\s)]+/gi;
+
 /** Replaces credentials and any occurrence of the raw URI in a message. */
 export function redactUri(text: string, uri?: string): string {
   let out = text;
@@ -34,7 +37,9 @@ export function redactUri(text: string, uri?: string): string {
       }
     }
   }
-  return out.replace(/(:\/\/)[^/\s@]+@/g, '$1<redacted>@');
+  return out
+    .replace(/(:\/\/)[^/\s@]+@/g, '$1<redacted>@')
+    .replace(SENSITIVE_QUERY_OPTION, '$1=<redacted>');
 }
 
 export async function connect(uri: string | undefined, opts: ConnectOptions): Promise<Mongoose> {

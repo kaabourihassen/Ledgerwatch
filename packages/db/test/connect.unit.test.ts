@@ -64,9 +64,24 @@ describe('credential redaction', () => {
   it('redacts userinfo even when the URI is not provided', () => {
     expect(redactUri('x mongodb://a:b@h/d y')).not.toContain('a:b');
   });
+
+  it('redacts secrets passed as query-string options', () => {
+    const text = redactUri(
+      'bad mongodb://h/db?tlsCertificateKeyFilePassword=qsSecret&proxyPassword=pp1&x=1',
+    );
+    expect(text).not.toContain('qsSecret');
+    expect(text).not.toContain('pp1');
+    expect(text).toContain('x=1');
+  });
 });
 
 describe('disconnect()', () => {
+  it('closes the connection by delegating to mongoose.disconnect', async () => {
+    const spy = vi.spyOn(mongoose, 'disconnect').mockResolvedValue(undefined);
+    await disconnect();
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
+
   it('can be called twice safely', async () => {
     await expect(disconnect()).resolves.toBeUndefined();
     await expect(disconnect()).resolves.toBeUndefined();
