@@ -6,7 +6,7 @@ export type ConnectMode = 'api' | 'agent' | 'seed';
 
 export interface ConnectOptions {
   mode: ConnectMode;
-  /** Defaults to 5000 ms. */
+  /** Defaults to 5000 ms. Must be a positive finite number. */
   serverSelectionTimeoutMS?: number;
 }
 
@@ -41,11 +41,17 @@ export async function connect(uri: string | undefined, opts: ConnectOptions): Pr
   if (typeof uri !== 'string' || uri.trim() === '') {
     throw new ConfigError('MONGODB_URI', 'MONGODB_URI is required and must not be empty');
   }
+  const timeout = opts.serverSelectionTimeoutMS ?? DEFAULT_SERVER_SELECTION_TIMEOUT_MS;
+  if (typeof timeout !== 'number' || !Number.isFinite(timeout) || timeout <= 0) {
+    throw new ConfigError(
+      'serverSelectionTimeoutMS',
+      'serverSelectionTimeoutMS must be a positive finite number',
+    );
+  }
   const trimmed = uri.trim();
   return mongoose
     .connect(trimmed, {
-      serverSelectionTimeoutMS:
-        opts.serverSelectionTimeoutMS ?? DEFAULT_SERVER_SELECTION_TIMEOUT_MS,
+      serverSelectionTimeoutMS: timeout,
       appName: `ledgerwatch-${opts.mode}`,
     })
     .catch((error: unknown) => {

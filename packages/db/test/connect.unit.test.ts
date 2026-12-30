@@ -35,6 +35,20 @@ describe('connect() options', () => {
       expect.objectContaining({ serverSelectionTimeoutMS: 250 }),
     );
   });
+
+  it.each([0, -1, Number.NaN, Number.POSITIVE_INFINITY])(
+    'rejects invalid serverSelectionTimeoutMS %j without connecting',
+    async (value) => {
+      const spy = vi.spyOn(mongoose, 'connect');
+      const error = await connect('mongodb://localhost/db', {
+        mode: 'api',
+        serverSelectionTimeoutMS: value,
+      }).catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(ConfigError);
+      expect((error as ConfigError).variable).toBe('serverSelectionTimeoutMS');
+      expect(spy).not.toHaveBeenCalled();
+    },
+  );
 });
 
 describe('credential redaction', () => {
