@@ -10,18 +10,33 @@ async function lint(code: string, filePath: string) {
   return result!.messages.filter((m) => m.ruleId === 'no-restricted-syntax');
 }
 
+const file = 'apps/api/src/routes/x.ts';
+
 describe('ADR-002 route registration lint rule', () => {
   it.each(['get', 'post', 'put', 'patch', 'delete', 'all', 'route'])(
     'reports app.%s outside routeTable.ts',
     async (verb) => {
-      const msgs = await lint(`app.${verb}('/x', h);\n`, 'apps/api/src/routes/x.ts');
+      const msgs = await lint(`app.${verb}('/x', h);\n`, file);
       expect(msgs).toHaveLength(1);
       expect(msgs[0]!.message).toContain('ADR-002');
     },
   );
 
-  it('reports router.get', async () => {
-    expect(await lint(`router.get('/x', h);\n`, 'apps/api/src/routes/x.ts')).toHaveLength(1);
+  it.each([
+    `router.get('/x', h);`,
+    `v1Router.get('/x', h);`,
+    `api.post('/x', h);`,
+    `server.get('/x', h);`,
+    `this.app.get('/x', h);`,
+    `this.router.get('/x', h);`,
+    `app['post']('/x', h);`,
+    `app.route('/x');`,
+  ])('reports %s', async (code) => {
+    expect(await lint(`${code}\n`, file)).toHaveLength(1);
+  });
+
+  it('allows reading a setting with app.get(name)', async () => {
+    expect(await lint(`app.get('trust proxy');\n`, file)).toHaveLength(0);
   });
 
   it('allows direct verbs inside routeTable.ts', async () => {

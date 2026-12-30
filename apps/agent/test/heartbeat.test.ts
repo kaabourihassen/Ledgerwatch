@@ -16,13 +16,15 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.useRealTimers();
+  vi.restoreAllMocks();
   rmSync(dir, { recursive: true, force: true });
 });
 
 describe('config', () => {
-  it('defaults the heartbeat file when unset or empty', () => {
+  it('defaults the heartbeat file and mongo uri when unset or empty', () => {
     expect(loadConfig({}).AGENT_HEARTBEAT_FILE).toBe('/tmp/agent-heartbeat');
     expect(loadConfig({ AGENT_HEARTBEAT_FILE: '' }).AGENT_HEARTBEAT_FILE).toBe('/tmp/agent-heartbeat');
+    expect(loadConfig({ MONGO_URI: '' }).MONGO_URI).toBe('mongodb://localhost:27017/ledgerwatch');
   });
   it('honours an explicit value', () => {
     expect(loadConfig({ AGENT_HEARTBEAT_FILE: '/x/y' }).AGENT_HEARTBEAT_FILE).toBe('/x/y');
@@ -65,7 +67,11 @@ describe('startHeartbeat', () => {
     vi.advanceTimersByTime(60_000);
     expect(checkHeartbeat(file)).toBe(0);
     up = false;
-    vi.advanceTimersByTime(30_000);
+    // The last beat is still younger than 30 s, so the file is fresh for now ...
+    vi.advanceTimersByTime(20_000);
+    expect(checkHeartbeat(file)).toBe(0);
+    // ... and stale once 30 s pass with no new beat.
+    vi.advanceTimersByTime(10_000);
     expect(checkHeartbeat(file)).toBe(1);
     stop();
   });
@@ -75,6 +81,16 @@ describe('startHeartbeat', () => {
     });
     expect(checkHeartbeat(file)).toBe(1);
     expect(() => vi.advanceTimersByTime(10_000)).not.toThrow();
+    expect(checkHeartbeat(file)).toBe(1);
+    stop();
+  });
+  it('logs a write failure once, with the error code only', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const stop = startHeartbeat(join(dir, 'missing-dir', 'hb'), () => true);
+    vi.advanceTimersByTime(30_000);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(String(warn.mock.calls[0])).toContain('ENOENT');
+    expect(String(warn.mock.calls[0])).not.toContain(dir);
     stop();
   });
 });
