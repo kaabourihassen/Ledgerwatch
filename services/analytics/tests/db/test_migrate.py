@@ -95,3 +95,32 @@ def test_pgvector_runs_and_closes(tmp_path):
     out = run_startup_migrations(lambda: conn, env={"VECTOR_STORE": "pgvector"}, migrations_dir=d)
     assert out == ["001_a.sql"]
     assert conn.closed
+
+
+def test_rollback_failure_still_reports_filename(tmp_path):
+    d = make_dir(tmp_path, {"001_a.sql": "BAD"})
+    conn = FakeConn(fail_on="BAD")
+
+    def bad_rollback():
+        raise RuntimeError("connection lost")
+
+    conn.rollback = bad_rollback
+    with pytest.raises(MigrationError, match=r"001_a\.sql"):
+        run_migrations(conn, d)
+
+
+def test_startup_failure_propagates_and_closes(tmp_path):
+    d = make_dir(tmp_path, {"001_a.sql": "BAD"})
+    conn = FakeConn(fail_on="BAD")
+    with pytest.raises(MigrationError, match=r"001_a\.sql"):
+        run_startup_migrations(lambda: conn, env={"VECTOR_STORE": "pgvector"}, migrations_dir=d)
+    assert conn.closed
+
+
+def test_missing_migrations_dir_is_an_error(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        run_migrations(FakeConn(), tmp_path / "nope")
+
+
+def test_default_dir_contains_001():
+    from analytics.db.migrate import DEFAULT_MIGRATIONS_DIR

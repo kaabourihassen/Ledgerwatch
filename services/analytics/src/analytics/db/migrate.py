@@ -26,7 +26,6 @@ class MigrationError(RuntimeError):
     def __init__(self, filename: str, cause: BaseException) -> None:
         super().__init__(f"migration {filename} failed: {cause}")
         self.filename = filename
-        self.__cause__ = cause
 
 
 def run_migrations(conn: Any, migrations_dir: Path | None = None) -> list[str]:
@@ -36,6 +35,8 @@ def run_migrations(conn: Any, migrations_dir: Path | None = None) -> list[str]:
     first failure, after rolling that file back.
     """
     directory = migrations_dir or DEFAULT_MIGRATIONS_DIR
+    if not directory.is_dir():
+        raise FileNotFoundError(f"migrations directory not found: {directory}")
     files = sorted(directory.glob("*.sql"), key=lambda p: p.name)
 
     cur = conn.cursor()
@@ -57,7 +58,10 @@ def run_migrations(conn: Any, migrations_dir: Path | None = None) -> list[str]:
             )
             conn.commit()
         except Exception as exc:
-            conn.rollback()
+            try:
+                conn.rollback()
+            except Exception:
+                pass  # keep the original error and filename
             raise MigrationError(path.name, exc) from exc
         done.append(path.name)
     return done
