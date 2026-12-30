@@ -4,6 +4,9 @@
   "private": true,
   "type": "module",
   "engines": { "node": ">=24 <25" },
+  "dependencies": {
+    "zod": "^4.0.0"
+  },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
