@@ -59,3 +59,23 @@ describe('disconnect()', () => {
     expect(mongoose.connection.readyState).toBe(0);
   });
 });
+
+describe('connect() against an unreachable server (real driver, no MongoDB needed)', () => {
+  afterEach(async () => {
+    await disconnect();
+  });
+
+  it('rejects within the timeout and leaks no credentials', async () => {
+    const uri = 'mongodb://user:s3cr%40t@127.0.0.1:1/db';
+    const started = Date.now();
+    const error = (await connect(uri, { mode: 'api', serverSelectionTimeoutMS: 200 }).catch(
+      (e: unknown) => e,
+    )) as Error;
+    expect(Date.now() - started).toBeLessThan(4000);
+    expect(error).toBeInstanceOf(Error);
+    const text = [error.message, String(error.cause), error.stack ?? ''].join('\n');
+    for (const secret of ['s3cr', 's3cr@t', 's3cr%40t', uri]) {
+      expect(text).not.toContain(secret);
+    }
+  });
+});
