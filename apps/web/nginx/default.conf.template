@@ -1,0 +1,63 @@
+# Rendered by the nginx image entrypoint (envsubst) from API_UPSTREAM_HOST / API_UPSTREAM_PORT.
+# Only defined environment variables are substituted; nginx's own $variables are untouched.
+#
+# Path mapping (AC-2): the api mounts its routes WITHOUT an /api prefix (e.g. GET /runs/:id/stream),
+# while the browser calls /api/*. nginx therefore STRIPS the /api prefix: /api/runs/1 -> /runs/1.
+
+server {
+  listen 8080;
+  server_name _;
+  root /usr/share/nginx/html;
+  index index.html;
+
+  # Compose healthcheck.
+  location = /healthz {
+    access_log off;
+    default_type text/plain;
+    return 200 "ok\n";
+  }
+
+  # SSE: GET /api/runs/:id/stream. The regex location wins because /api/ below is not marked ^~.
+  location ~ ^/api/runs/[^/]+/stream$ {
+    rewrite ^/api/(.*)$ /$1 break;
+    proxy_pass http://${API_UPSTREAM_HOST}:${API_UPSTREAM_PORT};
+    proxy_http_version 1.1;
+    proxy_set_header Connection "";
+    proxy_buffering off;
+    proxy_cache off;
+    gzip off;
+    proxy_read_timeout 3600s;   # >> 15 s api ping interval
+    proxy_send_timeout 3600s;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header Cookie $http_cookie;
+    proxy_set_header Origin $http_origin;
+    proxy_set_header X-Requested-With $http_x_requested_with;
+  }
+
+  # Everything else under /api/: trailing slash on proxy_pass strips the /api/ prefix.
+  location /api/ {
+    proxy_pass http://${API_UPSTREAM_HOST}:${API_UPSTREAM_PORT}/;
+    proxy_http_version 1.1;
+    proxy_set_header Connection "";
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header Cookie $http_cookie;
+    proxy_set_header Origin $http_origin;
+    proxy_set_header X-Requested-With $http_x_requested_with;
+  }
+
+  # Hashed build assets: long-lived cache.
+  location /assets/ {
+    try_files $uri =404;
+    add_header Cache-Control "public, max-age=31536000, immutable";
+  }
+
+  # SPA fallback: unknown paths (e.g. /runs/123) serve index.html.
+  location / {
+    try_files $uri /index.html;
+    add_header Cache-Control "no-cache";
+  }
+}
