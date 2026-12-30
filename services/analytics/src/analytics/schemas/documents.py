@@ -1,0 +1,31 @@
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic.alias_generators import to_camel
+
+_request_config = ConfigDict(alias_generator=to_camel)
+_response_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+
+
+class DocumentRequest(BaseModel):
+    model_config = _request_config
+
+    tenant_id: str = Field(min_length=1)
+    source_ref: str = Field(min_length=1)
+    title: str
+    kind: Literal["brand_guideline", "campaign_note"]
+    text: str
+
+    @field_validator("text")
+    @classmethod
+    def _text_not_blank(cls, v: str) -> str:
+        if not v.strip():
+            raise ValueError("text must contain non-whitespace characters")
+        return v
+
+
+class DocumentResponse(BaseModel):
+    model_config = _response_config
+
+    document_id: str
+    chunk_count: int
