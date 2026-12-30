@@ -1,0 +1,64 @@
+import mongoose from 'mongoose';
+import type { Mongoose } from 'mongoose';
+import { ConfigError } from './errors.js';
+
+export type ConnectMode = 'api' | 'agent' | 'seed';
+
+export interface ConnectOptions {
+  mode: ConnectMode;
+  /** Defaults to 5000 ms. */
+  serverSelectionTimeoutMS?: number;
+}
+
+export const DEFAULT_SERVER_SELECTION_TIMEOUT_MS = 5000;
+
+/** Replaces credentials and any occurrence of the raw URI in a message. */
+export function redactUri(text: string, uri?: string): string {
+  let out = text;
+  if (uri) {
+    const trimmed = uri.trim();
+    out = out.split(trimmed).join('<redacted-uri>');
+    const match = /^[a-z][a-z0-9+.-]*:\/\/([^/?#]*)@/i.exec(trimmed);
+    const userinfo = match?.[1];
+    if (userinfo) {
+      out = out.split(userinfo).join('<redacted>');
+      for (const part of userinfo.split(':')) {
+        if (part.length > 0) {
+          out = out.split(part).join('<redacted>');
+          try {
+            out = out.split(decodeURIComponent(part)).join('<redacted>');
+          } catch {
+            // not URI-encoded; ignore
+          }
+        }
+      }
+    }
+  }
+  return out.replace(/(:\/\/)[^/\s@]+@/g, '$1<redacted>@');
+}
+
+export async function connect(uri: string | undefined, opts: ConnectOptions): Promise<Mongoose> {
+  if (typeof uri !== 'string' || uri.trim() === '') {
+    throw new ConfigError('MONGODB_URI', 'MONGODB_URI is required and must not be empty');
+  }
+  const trimmed = uri.trim();
+  try {
+    return await mongoose.connect(trimmed, {
+      serverSelectionTimeoutMS:
+        opts.serverSelectionTimeoutMS ?? DEFAULT_SERVER_SELECTION_TIMEOUT_MS,
+      appName: `ledgerwatch-${opts.mode}`,
+    });
+  } catch (error) {
+    const raw = error instanceof Error ? error.message : String(error);
+    const message = redactUri(raw, trimmed);
+    // The cause is a redacted copy: the original error may embed the URI.
+    throw new Error(`MongoDB connection failed (${opts.mode}): ${message}`, {
+      cause: new Error(message),
+    });
+  }
+}
+
+/** Closes the default connection. Safe to call repeatedly. */
+export async function disconnect(): Promise<void> {
+  await mongoose.disconnect();
+}

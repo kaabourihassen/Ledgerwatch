@@ -1,0 +1,61 @@
+import mongoose from 'mongoose';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ConfigError, connect, disconnect, redactUri } from '../src/index.js';
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe('connect() fail-fast URI check', () => {
+  it.each([undefined, '', '   '])('rejects %j with ConfigError naming MONGODB_URI', async (uri) => {
+    const spy = vi.spyOn(mongoose, 'connect');
+    const error = await connect(uri, { mode: 'api' }).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ConfigError);
+    expect((error as ConfigError).variable).toBe('MONGODB_URI');
+    expect((error as ConfigError).message).toContain('MONGODB_URI');
+    expect(spy).not.toHaveBeenCalled();
+  });
+});
+
+describe('connect() options', () => {
+  it('resolves to the mongoose instance and defaults serverSelectionTimeoutMS to 5000', async () => {
+    const spy = vi.spyOn(mongoose, 'connect').mockResolvedValue(mongoose);
+    await expect(connect('mongodb://localhost/db', { mode: 'seed' })).resolves.toBe(mongoose);
+    expect(spy).toHaveBeenCalledWith(
+      'mongodb://localhost/db',
+      expect.objectContaining({ serverSelectionTimeoutMS: 5000 }),
+    );
+  });
+
+  it('allows overriding serverSelectionTimeoutMS', async () => {
+    const spy = vi.spyOn(mongoose, 'connect').mockResolvedValue(mongoose);
+    await connect('mongodb://localhost/db', { mode: 'agent', serverSelectionTimeoutMS: 250 });
+    expect(spy).toHaveBeenCalledWith(
+      'mongodb://localhost/db',
+      expect.objectContaining({ serverSelectionTimeoutMS: 250 }),
+    );
+  });
+});
+
+describe('credential redaction', () => {
+  it('does not leak the password or the URI in connection errors', async () => {
+    const uri = 'mongodb://user:pass@host/db';
+    vi.spyOn(mongoose, 'connect').mockRejectedValue(new Error(`failed to reach ${uri} (pass)`));
+    const error = (await connect(uri, { mode: 'api' }).catch((e: unknown) => e)) as Error;
+    expect(error).toBeInstanceOf(Error);
+    expect(error.message).not.toContain('pass');
+    expect(error.message).not.toContain(uri);
+  });
+
+  it('redacts userinfo even when the URI is not provided', () => {
+    expect(redactUri('x mongodb://a:b@h/d y')).not.toContain('a:b');
+  });
+});
+
+describe('disconnect()', () => {
+  it('can be called twice safely', async () => {
+    await expect(disconnect()).resolves.toBeUndefined();
+    await expect(disconnect()).resolves.toBeUndefined();
+    expect(mongoose.connection.readyState).toBe(0);
+  });
+});
