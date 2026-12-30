@@ -39,6 +39,10 @@ export default defineConfig(
       'no-restricted-syntax': [
         'error',
         ...objects.flatMap((o) => properties.map((p) => ({ selector: call(o, p), message }))),
+        {
+          selector: `CallExpression[callee.property.name='use'] > Identifier.arguments[name=/[Rr]outer$/]`,
+          message: 'Mount routers with mountRouter() from src/http/routeTable.ts, not use() (ADR-002).',
+        },
       ],
     },
   },

@@ -95,6 +95,24 @@ describe('routeTable', () => {
     expect(getRouteTable(app)).toEqual([{ method: 'GET', path: '/v1/ping' }]);
     expect((await request(app).get('/v1/ping')).text).toBe('pong');
   });
+
+  it('includes routes defined after mounting and routes of nested routers', async () => {
+    const app = express();
+    const v1 = express.Router();
+    const admin = express.Router();
+    const ok = (_req: express.Request, res: express.Response): void => void res.send('ok');
+    mountRouter(app, '/v1', v1);
+    mountRouter(v1, '/admin', admin);
+    defineRoute(v1, { method: 'get', path: '/', handlers: [ok] });
+    defineRoute(admin, { method: 'post', path: '/x', handlers: [ok] });
+    expect(getRouteTable(app)).toEqual(
+      expect.arrayContaining([
+        { method: 'GET', path: '/v1' },
+        { method: 'POST', path: '/v1/admin/x' },
+      ]),
+    );
+    expect((await request(app).post('/v1/admin/x')).text).toBe('ok');
+  });
 });
 
 describe('config', () => {

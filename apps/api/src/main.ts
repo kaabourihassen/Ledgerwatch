@@ -5,7 +5,12 @@ import { createMongoPing } from './mongo.js';
 
 const { API_PORT, MONGO_URI } = loadConfig();
 const mongo = createMongoPing(MONGO_URI);
-const server = buildApp({ pingMongo: mongo.ping }).listen(API_PORT, () => {
+const server = buildApp({ pingMongo: mongo.ping }).listen(API_PORT, (err?: Error) => {
+  if (err) {
+    // Log only the error code, never the message (it may contain connection details).
+    console.error(`${appName} failed to listen: ${(err as NodeJS.ErrnoException).code ?? err.name}`);
+    process.exit(1);
+  }
   console.log(`${appName} listening on ${API_PORT}`);
 });
 
