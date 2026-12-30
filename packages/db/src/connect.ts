@@ -42,20 +42,21 @@ export async function connect(uri: string | undefined, opts: ConnectOptions): Pr
     throw new ConfigError('MONGODB_URI', 'MONGODB_URI is required and must not be empty');
   }
   const trimmed = uri.trim();
-  try {
-    return await mongoose.connect(trimmed, {
+  return mongoose
+    .connect(trimmed, {
       serverSelectionTimeoutMS:
         opts.serverSelectionTimeoutMS ?? DEFAULT_SERVER_SELECTION_TIMEOUT_MS,
       appName: `ledgerwatch-${opts.mode}`,
+    })
+    .catch((error: unknown) => {
+      const raw = error instanceof Error ? error.message : String(error);
+      const message = redactUri(raw, trimmed);
+      // The original error may embed the URI, so it is not chained as `cause`;
+      // a redacted copy is attached instead.
+      throw new Error(`MongoDB connection failed (${opts.mode}): ${message}`, {
+        cause: new Error(message),
+      });
     });
-  } catch (error) {
-    const raw = error instanceof Error ? error.message : String(error);
-    const message = redactUri(raw, trimmed);
-    // The cause is a redacted copy: the original error may embed the URI.
-    throw new Error(`MongoDB connection failed (${opts.mode}): ${message}`, {
-      cause: new Error(message),
-    });
-  }
 }
 
 /** Closes the default connection. Safe to call repeatedly. */
