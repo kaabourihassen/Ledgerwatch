@@ -2,7 +2,7 @@ import math
 
 import pytest
 
-from analytics.stats.zscore import compute
+from analytics.stats.zscore import NonFiniteResultError, compute
 
 
 def approx(x: float) -> object:
@@ -49,3 +49,12 @@ def test_too_short_raises() -> None:
         compute([1], [1])
     with pytest.raises(ValueError):
         compute([1, 2], [])
+
+
+@pytest.mark.parametrize(
+    "a, b",
+    [([1e308, 1e308], [1.0]), ([0.0, 5e-324], [1.0]), ([1.0, 2.0], [1e308, 1e308])],
+)
+def test_extreme_values_raise_non_finite(a: list[float], b: list[float]) -> None:
+    with pytest.raises(NonFiniteResultError):
+        compute(a, b)

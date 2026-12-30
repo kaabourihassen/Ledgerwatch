@@ -9,8 +9,8 @@ app = FastAPI(title="LedgerWatch Analytics")
 
 @app.exception_handler(RequestValidationError)
 async def validation_error_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
-    # FastAPI's default 422 shape ({"detail": [{type, loc, msg}]}) without echoing
-    # the offending input (which may be NaN/Infinity and is not JSON-serialisable).
+    # FastAPI's default 422 shape minus `input` and `ctx` ({"detail": [{type, loc, msg}]}):
+    # the offending input may be NaN/Infinity and is not JSON-serialisable.
     detail = [
         {"type": e["type"], "loc": list(e["loc"]), "msg": e["msg"]} for e in exc.errors()
     ]
