@@ -23,6 +23,10 @@ describe('loadConfig', () => {
     expect(c.MODEL_PROVIDER).toBe('recorded');
     expect(c.RECORDED_FIXTURE_DIR).toBe(resolve(import.meta.dirname, '../fixtures'));
   });
+
+  it('treats empty values (as in .env.example) as unset', () => {
+    expect(loadConfig({ MODEL_PROVIDER: '', RECORDED_FIXTURE_DIR: '' }).MODEL_PROVIDER).toBe('recorded');
+  });
 });
 
 describe('worker entry point', () => {

@@ -19,8 +19,8 @@ export type Config = z.infer<typeof ConfigSchema>;
  */
 export function loadConfig(env: Record<string, string | undefined> = process.env): Config {
   const input = {
-    MODEL_PROVIDER: env.MODEL_PROVIDER,
-    RECORDED_FIXTURE_DIR: env.RECORDED_FIXTURE_DIR,
+    MODEL_PROVIDER: env.MODEL_PROVIDER || undefined, // empty counts as unset
+    RECORDED_FIXTURE_DIR: env.RECORDED_FIXTURE_DIR || undefined,
   };
   const parsed = ConfigSchema.safeParse(input);
   if (parsed.success) return parsed.data;
