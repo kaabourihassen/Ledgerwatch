@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from fastapi import Depends, Request
@@ -12,7 +13,8 @@ from analytics.retrieval.tokenizer import Tokenizer, WhitespaceTokenizer
 
 @dataclass(frozen=True)
 class Container:
-    tokenizer: Tokenizer
+    # A factory, not an instance: the fake tokenizer is stateful, so each request gets its own.
+    tokenizer_factory: Callable[[], Tokenizer]
     embedder: Embedder
     store: VectorStore
 
@@ -21,14 +23,14 @@ def build_container(settings: Settings) -> Container:
     """Select implementations from config. Never falls back silently."""
     if settings.embedder == "fake":
         embedder: Embedder = FakeEmbedder()
-        tokenizer: Tokenizer = WhitespaceTokenizer()
+        tokenizer_factory: Callable[[], Tokenizer] = WhitespaceTokenizer
     else:
-        raise ConfigError(f"EMBEDDER={settings.embedder!r} is not available yet")
+        raise ConfigError("EMBEDDER is not available yet for the selected value")
     if settings.vector_store == "memory":
         store: VectorStore = InMemoryVectorStore(dimension=embedder.dimension)
     else:
-        raise ConfigError(f"VECTOR_STORE={settings.vector_store!r} is not available yet")
-    return Container(tokenizer=tokenizer, embedder=embedder, store=store)
+        raise ConfigError("VECTOR_STORE is not available yet for the selected value")
+    return Container(tokenizer_factory=tokenizer_factory, embedder=embedder, store=store)
 
 
 def _container(request: Request) -> Container:
@@ -37,7 +39,7 @@ def _container(request: Request) -> Container:
 
 
 def get_tokenizer(container: Container = Depends(_container)) -> Tokenizer:
-    return container.tokenizer
+    return container.tokenizer_factory()
 
 
 def get_embedder(container: Container = Depends(_container)) -> Embedder:

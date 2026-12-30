@@ -37,6 +37,23 @@ def test_unavailable_backends(env: dict[str, str], name: str) -> None:
         build_container(load_settings(env))
 
 
+def test_unknown_value_not_echoed() -> None:
+    secret = "postgresql://user:pw@host/db"
+    with pytest.raises(ConfigError) as exc:
+        load_settings({"EMBEDDER": "fake", "VECTOR_STORE": secret})
+    assert "VECTOR_STORE" in str(exc.value)
+    assert "pw" not in str(exc.value)
+
+
+def test_tokenizer_is_per_request() -> None:
+    c = build_container(load_settings({"EMBEDDER": "fake", "VECTOR_STORE": "memory"}))
+    a, b = c.tokenizer_factory(), c.tokenizer_factory()
+    assert a is not b
+    a.encode("foo bar")
+    # A fresh tokenizer shares no vocabulary: its first word gets id 0.
+    assert b.encode("baz") == [0]
+
+
 def test_startup_fails_fast(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("EMBEDDER", "nope")
     monkeypatch.setenv("VECTOR_STORE", "memory")

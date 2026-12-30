@@ -23,7 +23,7 @@ def _read(env: Mapping[str, str], name: str, allowed: tuple[str, ...]) -> str:
         raise ConfigError(f"{name} is required (one of: {', '.join(allowed)})")
     value = raw.strip()
     if value not in allowed:
-        raise ConfigError(f"{name} has unknown value {value!r} (one of: {', '.join(allowed)})")
+        raise ConfigError(f"{name} has an unknown value (one of: {', '.join(allowed)})")
     return value
 
 
