@@ -32,11 +32,14 @@ def run_migrations(conn: Any, migrations_dir: Path | None = None) -> list[str]:
     """Apply unapplied *.sql files in lexical order, one transaction per file.
 
     Returns the filenames applied in this call. Raises MigrationError on the
-    first failure, after rolling that file back.
+    first failure, after rolling that file back. Raises ValueError if the
+    connection is in autocommit mode (per-file transactions would not hold).
     """
     directory = migrations_dir or DEFAULT_MIGRATIONS_DIR
     if not directory.is_dir():
         raise FileNotFoundError(f"migrations directory not found: {directory}")
+    if getattr(conn, "autocommit", False):
+        raise ValueError("run_migrations requires a non-autocommit connection")
     files = sorted(directory.glob("*.sql"), key=lambda p: p.name)
 
     cur = conn.cursor()
@@ -72,9 +75,16 @@ def run_startup_migrations(
     env: Mapping[str, str] | None = None,
     migrations_dir: Path | None = None,
 ) -> list[str]:
-    """Run migrations only when VECTOR_STORE=pgvector; never connects otherwise."""
+    """Run migrations only when VECTOR_STORE=pgvector; never connects otherwise.
+
+    VECTOR_STORE must be 'memory' (default) or 'pgvector'; anything else raises
+    ValueError rather than silently skipping the schema.
+    """
     environ = os.environ if env is None else env
-    if environ.get("VECTOR_STORE", "memory") != "pgvector":
+    store = environ.get("VECTOR_STORE", "memory")
+    if store not in ("memory", "pgvector"):
+        raise ValueError(f"VECTOR_STORE must be 'memory' or 'pgvector', got {store!r}")
+    if store != "pgvector":
         return []
     conn = connect()
     try:

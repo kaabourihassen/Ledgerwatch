@@ -124,3 +124,21 @@ def test_missing_migrations_dir_is_an_error(tmp_path):
 
 def test_default_dir_contains_001():
     from analytics.db.migrate import DEFAULT_MIGRATIONS_DIR
+
+    assert (DEFAULT_MIGRATIONS_DIR / "001_retrieval.sql").is_file()
+
+
+def test_unexpected_vector_store_is_rejected():
+    def connect():
+        raise AssertionError("must not connect")
+
+    with pytest.raises(ValueError, match="VECTOR_STORE"):
+        run_startup_migrations(connect, env={"VECTOR_STORE": "PGVECTOR"})
+
+
+def test_autocommit_connection_is_rejected(tmp_path):
+    conn = FakeConn()
+    conn.autocommit = True
+    with pytest.raises(ValueError, match="autocommit"):
+        run_migrations(conn, make_dir(tmp_path, {"001_a.sql": "A"}))
+    assert conn.log == []
