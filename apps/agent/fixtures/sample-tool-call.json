@@ -1,0 +1,23 @@
+{
+  "conversationId": "sample-tool-call",
+  "model": "recorded-sample-1",
+  "steps": [
+    {
+      "response": {
+        "content": [
+          { "type": "text", "text": "Let me look up the campaign." },
+          { "type": "tool_use", "id": "toolu_sample_1", "name": "get_campaign", "input": { "campaignId": "cmp_demo_1" } }
+        ],
+        "stopReason": "tool_use",
+        "usage": { "tokensIn": 120, "tokensOut": 30 }
+      }
+    },
+    {
+      "response": {
+        "content": [{ "type": "text", "text": "Campaign cmp_demo_1 is active." }],
+        "stopReason": "end_turn",
+        "usage": { "tokensIn": 180, "tokensOut": 12 }
+      }
+    }
+  ]
+}
