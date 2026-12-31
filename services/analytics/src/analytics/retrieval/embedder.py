@@ -3,6 +3,9 @@ import math
 import re
 from typing import Protocol
 
+# Must match vector(N) in migrations/001_retrieval.sql (checked by a test).
+EMBEDDING_DIM = 384
+
 _TOKEN_RE = re.compile(r"\w+")
 
 
@@ -16,7 +19,7 @@ class Embedder(Protocol):
 class FakeEmbedder:
     """Deterministic hashing embedder: no randomness, no network."""
 
-    def __init__(self, dimension: int = 384) -> None:
+    def __init__(self, dimension: int = EMBEDDING_DIM) -> None:
         if dimension <= 0:
             raise ValueError("dimension must be > 0")
         self._dimension = dimension

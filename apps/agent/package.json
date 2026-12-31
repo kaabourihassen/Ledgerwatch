@@ -12,6 +12,7 @@
     "healthcheck": "node dist/cli.js"
   },
   "dependencies": {
+    "@ledgerwatch/db": "*",
     "mongodb": "^7.0.0",
     "zod": "^4.0.0"
   }
