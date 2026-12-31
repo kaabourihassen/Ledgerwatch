@@ -33,8 +33,7 @@ def store() -> InMemoryVectorStore:
 
 @pytest.fixture
 def client(store: InMemoryVectorStore) -> Iterator[TestClient]:
-    tok = WhitespaceTokenizer()
-    app.dependency_overrides[get_tokenizer] = lambda: tok
+    app.dependency_overrides[get_tokenizer] = lambda: WhitespaceTokenizer()
     app.dependency_overrides[get_embedder] = lambda: FakeEmbedder()
     app.dependency_overrides[get_vector_store] = lambda: store
     yield TestClient(app)
@@ -118,6 +117,7 @@ def test_concurrent_ingest_same_source_ref(client: TestClient, store: InMemoryVe
         )
     assert len({r["documentId"] for r in results}) == 1
     assert len(chunks_of(store, "t1")) == 1
+    assert [c.text for c in chunks_of(store, "t1")] == ["a b c"]  # type: ignore[attr-defined]
 
 
 def test_snake_case_rejected(client: TestClient) -> None:
