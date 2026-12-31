@@ -3,7 +3,7 @@ import request from 'supertest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildApp } from '../src/app.js';
 import { loadConfig } from '../src/config.js';
-import { defineRoute, getRouteTable } from '../src/http/routeTable.js';
+import { attachRouter, defineRoute, getRouteTable } from '../src/http/routeTable.js';
 import { healthHandler } from '../src/routes/health.js';
 
 afterEach(() => vi.restoreAllMocks());
@@ -91,8 +91,9 @@ describe('routeTable', () => {
     const app = express();
     const router = express.Router();
     defineRoute(router, { method: 'get', path: '/v1/ping', handlers: [(_req, res) => void res.send('pong')] });
-    app.use(router);
+    attachRouter(app, router);
     expect(getRouteTable(router)).toEqual([{ method: 'GET', path: '/v1/ping' }]);
+    expect(getRouteTable(app)).toEqual([{ method: 'GET', path: '/v1/ping' }]);
     expect((await request(app).get('/v1/ping')).text).toBe('pong');
   });
 });

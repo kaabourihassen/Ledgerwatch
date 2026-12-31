@@ -7,7 +7,7 @@ const hosts = '^(app|api|server|[A-Za-z0-9_]*[Rr]outer)$';
 const message =
   'Register routes through defineRoute() from src/http/routeTable.ts, not direct verb calls (ADR-002).';
 const useMessage =
-  'Do not mount routers with use(prefix, router); register every route at its full path with defineRoute() from src/http/routeTable.ts (ADR-002).';
+  'Do not mount routers with use(); register every route at its full path with defineRoute() and attach routers with attachRouter() from src/http/routeTable.ts (ADR-002).';
 
 // A single-argument get() reads a setting (app.get('trust proxy')); it registers no route.
 const registers = `:not([callee.property.name='get'][arguments.length=1]):not([callee.property.value='get'][arguments.length=1])`;
