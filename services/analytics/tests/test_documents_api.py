@@ -94,6 +94,10 @@ def test_tenant_comes_from_body(client: TestClient, store: InMemoryVectorStore) 
         {"kind": "other"},
         {"text": ""},
         {"text": "  \n\t "},
+        {"tenantId": "t" * 257},
+        {"sourceRef": "s" * 257},
+        {"title": "x" * 513},
+        {"text": "a" * 1_000_001},
     ],
 )
 def test_422(client: TestClient, over: dict[str, object]) -> None:

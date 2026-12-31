@@ -10,11 +10,11 @@ _response_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
 class DocumentRequest(BaseModel):
     model_config = _request_config
 
-    tenant_id: str = Field(min_length=1)
-    source_ref: str = Field(min_length=1)
-    title: str
+    tenant_id: str = Field(min_length=1, max_length=256)
+    source_ref: str = Field(min_length=1, max_length=256)
+    title: str = Field(max_length=512)
     kind: Literal["brand_guideline", "campaign_note"]
-    text: str
+    text: str = Field(max_length=1_000_000)
 
     @field_validator("tenant_id", "source_ref")
     @classmethod
