@@ -39,6 +39,8 @@ def test_dimension_matches_embedding_dim():
 
 def test_chunk_tenant_tied_to_document_tenant():
     assert "UNIQUE (id, tenant_id)" in table("documents")
+    # NOT NULL, otherwise MATCH SIMPLE lets a NULL document_id skip the FK
+    assert "document_id uuid NOT NULL" in table("chunks")
     assert re.search(
         r"FOREIGN KEY \(document_id, tenant_id\) REFERENCES documents \(id, tenant_id\)"
         r" ON DELETE CASCADE",

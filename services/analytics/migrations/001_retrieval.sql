@@ -20,7 +20,8 @@ CREATE INDEX documents_tenant_id_idx ON documents (tenant_id);
 
 CREATE TABLE chunks (
     id uuid PRIMARY KEY,
-    document_id uuid,
+    -- NOT NULL: with MATCH SIMPLE a NULL would skip the composite tenant FK
+    document_id uuid NOT NULL,
     tenant_id text NOT NULL,
     idx int,
     content text,
