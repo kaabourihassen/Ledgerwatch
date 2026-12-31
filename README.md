@@ -37,6 +37,7 @@ Install-script packages currently in the lockfile (pending Security Reviewer sig
 ## Integration tests
 
 - `npm ci` downloads the MongoDB binary (version pinned in `package.json` under `config.mongodbMemoryServer.version`). Tests never download it (`MONGOMS_RUNTIME_DOWNLOAD=false`); a missing binary fails fast with a "run `npm ci`" message.
+- Binary location: with no `MONGOMS_DOWNLOAD_DIR`, the postinstall stores it under `node_modules/.cache/mongodb-memory-server`, and `npm ci` deletes `node_modules`, so every clean install downloads it again. To use `~/.cache/mongodb-binaries` (AC-2), export `MONGOMS_DOWNLOAD_DIR=$HOME/.cache/mongodb-binaries` before `npm ci` and the tests; the CI patch does this. The postinstall only warns if the download fails, so `npm ci` can succeed without a binary; the tests then fail fast with the "run `npm ci`" message.
 - Run `npm run test:integration` at the root, or `npm run test:integration -w @ledgerwatch/db` for one workspace. Only `*.int.test.ts` files run; `npm test` runs unit tests and does not start MongoDB.
 - No Docker or network is needed once `npm ci` has run.
 - The `mongod` binary needs system libraries, notably `libcurl.so.4` (for example `apt-get install libcurl4`). Without it the server fails to start.
