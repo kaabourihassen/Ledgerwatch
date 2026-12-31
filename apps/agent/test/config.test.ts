@@ -55,11 +55,16 @@ describe('worker entry point', () => {
     expect(r.stderr).not.toContain('do-not-log');
   });
 
-  it('starts cleanly with defaults', () => {
+  it('starts cleanly with defaults and stops with exit 0 on SIGTERM', () => {
+    // The worker is long-running now (heartbeat), so it is stopped with SIGTERM after a short run.
     const r = spawnSync(process.execPath, [join(out, 'main.js')], {
-      env: { PATH: process.env.PATH },
+      env: { PATH: process.env.PATH, AGENT_HEARTBEAT_FILE: join(out, 'hb') },
       encoding: 'utf8',
+      timeout: 3000,
+      killSignal: 'SIGTERM',
     });
+    expect(r.stdout).toContain('started');
+    expect(r.stderr).not.toContain('Agent failed to start');
     expect(r.status).toBe(0);
   });
 });
