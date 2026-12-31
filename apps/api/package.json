@@ -4,6 +4,9 @@
   "private": true,
   "type": "module",
   "engines": { "node": ">=24 <25" },
+  "dependencies": {
+    "@ledgerwatch/db": "*"
+  },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
