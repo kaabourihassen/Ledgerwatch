@@ -11,6 +11,7 @@ export interface AppDeps {
 // so none of them apply to it.
 export function buildApp(deps: AppDeps): Express {
   const app = express();
+  app.disable('x-powered-by');
   defineRoute(app, { method: 'get', path: '/healthz', handlers: [healthHandler(deps.pingMongo)] });
   return app;
 }

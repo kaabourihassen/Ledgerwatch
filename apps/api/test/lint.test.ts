@@ -35,6 +35,25 @@ describe('ADR-002 route registration lint rule', () => {
     expect(await lint(`${code}\n`, file)).toHaveLength(1);
   });
 
+  it.each([
+    `v1.get('/x', h);`,
+    `admin.post('/x', h);`,
+    `r.get('/x', h);`,
+    `r.get(\`/x\`, h);`,
+    `express.Router().get('/x', h);`,
+    `express.Router().get(path, h);`,
+    `app.use('/v1', v1);`,
+    `foo.use('/v1', v1);`,
+  ])('reports %s regardless of the variable name', async (code) => {
+    const msgs = await lint(`${code}\n`, file);
+    expect(msgs).toHaveLength(1);
+    expect(msgs[0]!.message).toContain('ADR-002');
+  });
+
+  it('does not flag unrelated calls', async () => {
+    expect(await lint(`map.get('key');\ncache.get(id);\napp.use(mw);\n`, file)).toHaveLength(0);
+  });
+
   it('allows reading a setting with app.get(name)', async () => {
     expect(await lint(`app.get('trust proxy');\n`, file)).toHaveLength(0);
   });
