@@ -3,16 +3,7 @@ import math
 import pytest
 
 from analytics.retrieval import Chunk, chunk
-
-
-class WhitespaceTokenizer:
-    """Deterministic: each whitespace word 'wN' is token id N."""
-
-    def encode(self, text: str) -> list[int]:
-        return [int(w[1:]) for w in text.split()]
-
-    def decode(self, ids: list[int]) -> str:
-        return " ".join(f"w{i}" for i in ids)
+from analytics.retrieval.tokenizer import WhitespaceTokenizer
 
 
 def make_text(n: int) -> str:
