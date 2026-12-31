@@ -89,6 +89,8 @@ def test_tenant_comes_from_body(client: TestClient, store: InMemoryVectorStore) 
         {"tenantId": None},
         {"tenantId": ""},
         {"sourceRef": ""},
+        {"tenantId": "   "},
+        {"sourceRef": " \t"},
         {"kind": "other"},
         {"text": ""},
         {"text": "  \n\t "},
@@ -101,6 +103,17 @@ def test_422(client: TestClient, over: dict[str, object]) -> None:
     res = client.post("/documents", json=p)
     assert res.status_code == 422
     assert set(res.json()) == {"detail"}
+
+
+def test_concurrent_ingest_same_source_ref(client: TestClient, store: InMemoryVectorStore) -> None:
+    from concurrent.futures import ThreadPoolExecutor
+
+    with ThreadPoolExecutor(max_workers=8) as ex:
+        results = list(
+            ex.map(lambda _: client.post("/documents", json=payload(text="a b c")).json(), range(16))
+        )
+    assert len({r["documentId"] for r in results}) == 1
+    assert len(chunks_of(store, "t1")) == 1
 
 
 def test_snake_case_rejected(client: TestClient) -> None:

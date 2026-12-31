@@ -16,6 +16,13 @@ class DocumentRequest(BaseModel):
     kind: Literal["brand_guideline", "campaign_note"]
     text: str
 
+    @field_validator("tenant_id", "source_ref")
+    @classmethod
+    def _id_not_blank(cls, v: str) -> str:
+        if not v.strip():
+            raise ValueError("must contain non-whitespace characters")
+        return v
+
     @field_validator("text")
     @classmethod
     def _text_not_blank(cls, v: str) -> str:
