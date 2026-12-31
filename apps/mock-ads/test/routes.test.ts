@@ -91,6 +91,16 @@ describe('GET /v19.0/:campaignId/insights', () => {
     expect(res.body).toEqual({ data: [] });
   });
 
+  it('clamps a partly overlapping range to the seed window', async () => {
+    const tr = encodeURIComponent(JSON.stringify({ since: '2025-12-01', until: '2026-01-05' }));
+    const res = await request(app).get(`/v19.0/${id}/insights?time_range=${tr}`);
+    expect(res.status).toBe(200);
+    expect(res.body.data.map((r: { date_start: string }) => r.date_start)).toEqual([
+      '2026-01-04',
+      '2026-01-05',
+    ]);
+  });
+
   it('ends the window at a non-default MOCK_ADS_ANCHOR_DATE', async () => {
     const custom = buildApp({ anchorDate: '2026-03-15' });
     const cid = generateSeed({ anchorDate: '2026-03-15' }).accounts[0]!.campaigns[0]!.id;

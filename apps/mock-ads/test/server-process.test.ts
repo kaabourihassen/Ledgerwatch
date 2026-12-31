@@ -1,4 +1,4 @@
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -39,5 +39,27 @@ describe('server entry point (subprocess)', () => {
     expect(r.status).not.toBe(0);
     expect(r.status).not.toBeNull();
     expect(r.stderr).toMatch(/MOCK_ADS_ANCHOR_DATE/);
+  });
+
+  it('closes the server and exits 0 on SIGTERM', async () => {
+    const child = spawn(process.execPath, [serverEntry], {
+      cwd: appDir,
+      env: { PATH: process.env.PATH ?? '', PORT: '0', HOST: '127.0.0.1' },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    const code = await new Promise<number | null>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        child.kill('SIGKILL');
+        reject(new Error('server did not start or stop in time'));
+      }, 15_000);
+      child.stdout.on('data', (d: Buffer) => {
+        if (d.toString().includes('listening')) child.kill('SIGTERM');
+      });
+      child.on('exit', (c) => {
+        clearTimeout(timer);
+        resolve(c);
+      });
+    });
+    expect(code).toBe(0);
   });
 });

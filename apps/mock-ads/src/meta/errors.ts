@@ -24,6 +24,17 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     res.status(err.status).json({ error: { message: err.message, type: err.type, code: err.code } });
     return;
   }
+  const status = (err as { status?: unknown } | null)?.status;
+  if (typeof status === 'number' && status >= 400 && status < 500) {
+    res
+      .status(status)
+      .json({ error: { message: 'Invalid request.', type: 'OAuthException', code: 100 } });
+    return;
+  }
+  console.error(
+    'mock-ads unexpected error:',
+    err instanceof Error ? (err.stack ?? err.message) : String(err),
+  );
   res
     .status(500)
     .json({ error: { message: 'An unexpected error occurred.', type: 'Exception', code: 2 } });
