@@ -24,7 +24,7 @@ describe('config', () => {
   it('defaults the heartbeat file and mongo uri when unset or empty', () => {
     expect(loadConfig({}).AGENT_HEARTBEAT_FILE).toBe('/tmp/agent-heartbeat');
     expect(loadConfig({ AGENT_HEARTBEAT_FILE: '' }).AGENT_HEARTBEAT_FILE).toBe('/tmp/agent-heartbeat');
-    expect(loadConfig({ MONGO_URI: '' }).MONGO_URI).toBe('mongodb://localhost:27017/ledgerwatch');
+    expect(loadConfig({ MONGODB_URI: '' }).MONGODB_URI).toBe('mongodb://localhost:27017/ledgerwatch');
   });
   it('honours an explicit value', () => {
     expect(loadConfig({ AGENT_HEARTBEAT_FILE: '/x/y' }).AGENT_HEARTBEAT_FILE).toBe('/x/y');

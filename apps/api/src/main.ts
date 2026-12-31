@@ -3,8 +3,8 @@ import { loadConfig } from './config.js';
 import { appName } from './index.js';
 import { createMongoPing } from './mongo.js';
 
-const { API_PORT, MONGO_URI } = loadConfig();
-const mongo = createMongoPing(MONGO_URI);
+const { API_PORT, MONGODB_URI } = loadConfig();
+const mongo = createMongoPing(MONGODB_URI);
 const server = buildApp({ pingMongo: mongo.ping }).listen(API_PORT, (err?: Error) => {
   if (err) {
     // Log only the error code, never the message (it may contain connection details).

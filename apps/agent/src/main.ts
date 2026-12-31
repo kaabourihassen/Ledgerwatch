@@ -10,7 +10,7 @@ function main(): void {
   const config = loadConfig();
   selectProvider(config);
 
-  const mongo = connectMongo(config.MONGO_URI);
+  const mongo = connectMongo(config.MONGODB_URI);
   const stop = startHeartbeat(config.AGENT_HEARTBEAT_FILE, mongo.isUp);
   console.log(`${appName} started`);
 

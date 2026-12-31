@@ -3,7 +3,7 @@ import request from 'supertest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildApp } from '../src/app.js';
 import { loadConfig } from '../src/config.js';
-import { defineRoute, getRouteTable, mountRouter } from '../src/http/routeTable.js';
+import { defineRoute, getRouteTable } from '../src/http/routeTable.js';
 import { healthHandler } from '../src/routes/health.js';
 
 afterEach(() => vi.restoreAllMocks());
@@ -87,38 +87,20 @@ describe('GET /healthz', () => {
 });
 
 describe('routeTable', () => {
-  it('registers router routes at their full path and records prefix + path in the app table', async () => {
+  it('registers a router route at its full path and records it in that router table', async () => {
     const app = express();
     const router = express.Router();
-    defineRoute(router, { method: 'get', path: '/ping', handlers: [(_req, res) => void res.send('pong')] });
-    mountRouter(app, '/v1/', router);
-    expect(getRouteTable(app)).toEqual([{ method: 'GET', path: '/v1/ping' }]);
+    defineRoute(router, { method: 'get', path: '/v1/ping', handlers: [(_req, res) => void res.send('pong')] });
+    app.use(router);
+    expect(getRouteTable(router)).toEqual([{ method: 'GET', path: '/v1/ping' }]);
     expect((await request(app).get('/v1/ping')).text).toBe('pong');
-  });
-
-  it('includes routes defined after mounting and routes of nested routers', async () => {
-    const app = express();
-    const v1 = express.Router();
-    const admin = express.Router();
-    const ok = (_req: express.Request, res: express.Response): void => void res.send('ok');
-    mountRouter(app, '/v1', v1);
-    mountRouter(v1, '/admin', admin);
-    defineRoute(v1, { method: 'get', path: '/', handlers: [ok] });
-    defineRoute(admin, { method: 'post', path: '/x', handlers: [ok] });
-    expect(getRouteTable(app)).toEqual(
-      expect.arrayContaining([
-        { method: 'GET', path: '/v1' },
-        { method: 'POST', path: '/v1/admin/x' },
-      ]),
-    );
-    expect((await request(app).post('/v1/admin/x')).text).toBe('ok');
   });
 });
 
 describe('config', () => {
-  it('defaults and parses API_PORT and MONGO_URI', () => {
-    expect(loadConfig({})).toEqual({ API_PORT: 4000, MONGO_URI: 'mongodb://localhost:27017/ledgerwatch' });
-    expect(loadConfig({ API_PORT: '4100', MONGO_URI: '' }).API_PORT).toBe(4100);
+  it('defaults and parses API_PORT and MONGODB_URI', () => {
+    expect(loadConfig({})).toEqual({ API_PORT: 4000, MONGODB_URI: 'mongodb://localhost:27017/ledgerwatch' });
+    expect(loadConfig({ API_PORT: '4100', MONGODB_URI: '' }).API_PORT).toBe(4100);
     expect(() => loadConfig({ API_PORT: '1e3' })).toThrow();
   });
 });

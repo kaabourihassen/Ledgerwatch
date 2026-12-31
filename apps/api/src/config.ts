@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 const DEFAULT_PORT = 4000;
-const DEFAULT_MONGO_URI = 'mongodb://localhost:27017/ledgerwatch';
+const DEFAULT_MONGODB_URI = 'mongodb://localhost:27017/ledgerwatch';
 
 const schema = z.object({
   // An empty value (as in .env.example) falls back to the default.
@@ -12,10 +12,10 @@ const schema = z.object({
     .pipe(z.string().regex(/^\d+$/))
     .transform(Number)
     .pipe(z.number().int().min(1).max(65535)),
-  MONGO_URI: z
+  MONGODB_URI: z
     .string()
     .optional()
-    .transform((v) => (v && v.trim() !== '' ? v.trim() : DEFAULT_MONGO_URI)),
+    .transform((v) => (v && v.trim() !== '' ? v.trim() : DEFAULT_MONGODB_URI)),
 });
 
 export type ApiConfig = z.infer<typeof schema>;
