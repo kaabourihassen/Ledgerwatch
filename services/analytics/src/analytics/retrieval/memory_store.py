@@ -3,6 +3,7 @@ import threading
 import uuid
 from dataclasses import dataclass
 
+from analytics.retrieval.embedder import EMBEDDING_DIM
 from analytics.retrieval.models import (
     DocumentIn,
     EmbeddedChunk,
@@ -38,7 +39,7 @@ def _cosine(a: list[float], b: list[float]) -> float:
 class InMemoryVectorStore:
     """Thread-safe: a single lock guards upsert and search (sync routes run in a threadpool)."""
 
-    def __init__(self, dimension: int = 384) -> None:
+    def __init__(self, dimension: int = EMBEDDING_DIM) -> None:
         if dimension <= 0:
             raise ValueError("dimension must be > 0")
         self._dimension = dimension
