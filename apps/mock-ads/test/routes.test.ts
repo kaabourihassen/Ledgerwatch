@@ -91,6 +91,16 @@ describe('GET /v19.0/:campaignId/insights', () => {
     expect(res.body).toEqual({ data: [] });
   });
 
+  it('ends the window at a non-default MOCK_ADS_ANCHOR_DATE', async () => {
+    const custom = buildApp({ anchorDate: '2026-03-15' });
+    const cid = generateSeed({ anchorDate: '2026-03-15' }).accounts[0]!.campaigns[0]!.id;
+    const res = await request(custom).get(`/v19.0/${cid}/insights?time_increment=1`);
+    expect(res.status).toBe(200);
+    expect(res.body.data).toHaveLength(28);
+    expect(res.body.data[0].date_start).toBe('2026-02-16');
+    expect(res.body.data[27].date_start).toBe('2026-03-15');
+  });
+
   it.each([
     ['bad JSON', '{nope'],
     ['bad date', JSON.stringify({ since: '2026-02-30', until: '2026-03-01' })],
