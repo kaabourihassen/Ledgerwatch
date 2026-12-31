@@ -32,7 +32,7 @@ cd services/analytics && uv sync --frozen && uv run pytest
 Any lockfile change that adds or changes a `hasInstallScript: true` entry needs a security review.
 `node scripts/check-install-scripts.mjs <base-package-lock.json>` lists such entries and exits 1 if there are any; CI should run it against the base branch lockfile (and run installs without secrets in the environment).
 
-Install-script packages currently in the lockfile (pending Security Reviewer sign-off): `fsevents` (optional, darwin only) and `mongodb-memory-server` (its postinstall downloads the pinned `mongod` from fastdl.mongodb.org, MD5-verified via `config.mongodbMemoryServer.md5Check`). Other transitive packages pending review: `lightningcss` (MPL-2.0) and `napi-windows-process-start-time` (win32 native, 0.x).
+Install-script packages currently in the lockfile (pending Security Reviewer sign-off): `fsevents` (optional, darwin only) and `mongodb-memory-server` (its postinstall downloads the pinned `mongod` from fastdl.mongodb.org; `config.mongodbMemoryServer.md5Check` is an MD5 integrity check against the upstream `.md5` file from the same origin: it catches corruption but gives no authenticity guarantee, and pinned SHA-256 digests are a Security Reviewer decision). Other transitive packages pending review: `lightningcss` (MPL-2.0) and `napi-windows-process-start-time` (win32 native, 0.x).
 
 ## Integration tests
 
@@ -41,7 +41,7 @@ Install-script packages currently in the lockfile (pending Security Reviewer sig
 - No Docker or network is needed once `npm ci` has run.
 - The `mongod` binary needs system libraries, notably `libcurl.so.4` (for example `apt-get install libcurl4`). Without it the server fails to start.
 - The root `package.json` overrides `mongodb-memory-server-core`'s `mongodb` to `~7.10` to avoid the vulnerable nested `mongodb@7.5.0`. Remove the override once an upstream release depends on a patched driver.
-- The CI job is in `tooling/ci/LW-63-integration.workflow.patch`. A human must apply it, because the platform cannot push `.github/workflows`.
+- The CI job is in `tooling/ci/LW-63-integration.workflow.patch`. A human must apply it, because the platform cannot push `.github/workflows`. Its install-script check is blocking.
 
 ## Temporary workarounds
 
