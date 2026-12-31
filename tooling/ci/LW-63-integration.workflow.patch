@@ -1,0 +1,48 @@
+diff --git a/.github/workflows/integration.yml b/.github/workflows/integration.yml
+new file mode 100644
+--- /dev/null
++++ b/.github/workflows/integration.yml
+@@ -0,0 +1,43 @@
++name: integration
++on:
++  pull_request:
++permissions:
++  contents: read
++jobs:
++  install-script-review:
++    # Required check. Fails (exit 1) when the PR adds or changes a hasInstallScript entry: needs security review.
++    runs-on: ubuntu-24.04
++    timeout-minutes: 5
++    steps:
++      - uses: actions/checkout@v4
++        with:
++          fetch-depth: 0
++          persist-credentials: false
++      - uses: actions/setup-node@v4
++        with:
++          node-version-file: .nvmrc
++      - name: Check install-script changes against the base lockfile
++        env:
++          BASE_REF: ${{ github.base_ref }}
++        run: |
++          git show "origin/$BASE_REF:package-lock.json" > "$RUNNER_TEMP/base-lock.json"
++          node scripts/check-install-scripts.mjs "$RUNNER_TEMP/base-lock.json"
++  integration:
++    # Independent of the review job, so a pending security review never hides test results.
++    runs-on: ubuntu-24.04
++    timeout-minutes: 15
++    steps:
++      - uses: actions/checkout@v4
++        with:
++          persist-credentials: false
++      - uses: actions/setup-node@v4
++        with:
++          node-version-file: .nvmrc
++      - name: System libraries required by mongod
++        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libcurl4t64
++      - name: Binary cache location (used by postinstall and by the tests)
++        run: echo "MONGOMS_DOWNLOAD_DIR=$HOME/.cache/mongodb-binaries" >> "$GITHUB_ENV"
++      - name: Install (runs postinstall, downloads mongod; do not use --ignore-scripts)
++        run: npm ci
++      - name: Integration tests
++        run: npm run test:integration
