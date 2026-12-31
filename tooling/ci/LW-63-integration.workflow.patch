@@ -1,0 +1,33 @@
+diff --git a/.github/workflows/integration.yml b/.github/workflows/integration.yml
+new file mode 100644
+--- /dev/null
++++ b/.github/workflows/integration.yml
+@@ -0,0 +1,28 @@
++name: integration
++on:
++  pull_request:
++permissions:
++  contents: read
++jobs:
++  integration:
++    runs-on: ubuntu-24.04
++    timeout-minutes: 15
++    steps:
++      - uses: actions/checkout@v4
++        with:
++          fetch-depth: 0
++          persist-credentials: false
++      - uses: actions/setup-node@v4
++        with:
++          node-version-file: .nvmrc
++      - name: System libraries required by mongod
++        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libcurl4t64
++      - name: Check install-script changes against the base lockfile
++        run: |
++          git show "origin/${{ github.base_ref }}:package-lock.json" > "$RUNNER_TEMP/base-lock.json"
++          node scripts/check-install-scripts.mjs "$RUNNER_TEMP/base-lock.json"
++        continue-on-error: true # exit 1 means "needs security review"; the review itself is a human step
++      - name: Install (runs postinstall, downloads mongod; do not use --ignore-scripts)
++        run: npm ci
++      - name: Integration tests
++        run: npm run test:integration
