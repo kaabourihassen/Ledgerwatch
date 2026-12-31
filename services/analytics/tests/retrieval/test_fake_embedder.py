@@ -3,14 +3,16 @@ import subprocess
 import sys
 
 from analytics.retrieval import Embedder, FakeEmbedder
+from analytics.retrieval.embedder import EMBEDDING_DIM
+from analytics.retrieval.memory_store import InMemoryVectorStore
 
 
 def test_deterministic_and_dimension():
     e = FakeEmbedder()
-    assert e.dimension == 384
+    assert e.dimension == EMBEDDING_DIM
     a, b = e.embed(["hello world"]), e.embed(["hello world"])
     assert a == b
-    assert len(a[0]) == 384
+    assert len(a[0]) == EMBEDDING_DIM
 
 
 def test_different_texts_differ():
@@ -42,4 +44,8 @@ def test_stable_across_processes():
 
 def test_satisfies_protocol():
     e: Embedder = FakeEmbedder()
-    assert e.dimension == 384
+    assert e.dimension == EMBEDDING_DIM
+
+
+def test_store_and_embedder_share_default_dimension():
+    assert InMemoryVectorStore().dimension == FakeEmbedder().dimension == EMBEDDING_DIM
